@@ -1,0 +1,88 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-as-code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: santoshmyakala/wine-quality-mlops
+          path: _wine
+      - name: Install OPA and Conftest
+        run: |
+          curl -sSLo opa https://github.com/open-policy-agent/opa/releases/download/v1.22.4/opa_linux_amd64_static && chmod +x opa
+          curl -sSL https://github.com/open-policy-agent/conftest/releases/download/v0.71.1/conftest_0.71.1_Linux_x86_64.tar.gz | tar xz conftest
+      - name: Rego unit tests
+        run: ./opa test 05-policy-as-code/policy -v
+      - name: Real Dockerfile from wine-quality-mlops must pass
+        run: ./conftest test --policy 05-policy-as-code/policy/docker --namespace docker _wine/Dockerfile
+
+  aws-native:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 04-aws-native
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.2"
+      - run: terraform fmt -check
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - run: terraform test
+
+  ci-definitions:
+    name: GitLab + Azure DevOps schema validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install check-jsonschema==0.39.0 pyyaml
+      - run: check-jsonschema --builtin-schema vendor.gitlab-ci 02-gitlab-ci/.gitlab-ci.yml
+      - run: python scripts/validate_azure_pipeline.py 03-azure-devops/azure-pipelines.yml
+
+  kubernetes-manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: kubeconform (External Secrets CRD schemas)
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          ./kubeconform -strict -summary -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            07-secrets-management/aws 07-secrets-management/azure 07-secrets-management/external-secret.yaml
+      - name: Falco rules compile with the default ruleset
+        run: |
+          docker run --rm -v "$PWD/08-runtime-security:/custom:ro" falcosecurity/falco:latest \
+            falco -V /etc/falco/falco_rules.yaml -V /custom/falco-rules.yaml
+
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: actionlint
+        run: |
+          bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+          ./actionlint
+      - name: gitleaks (checksum-verified)
+        run: |
+          v=8.30.1; base=https://github.com/gitleaks/gitleaks/releases/download/v$v
+          curl -sSLO "$base/gitleaks_${v}_linux_x64.tar.gz"; curl -sSLO "$base/gitleaks_${v}_checksums.txt"
+          sha256sum --ignore-missing -c "gitleaks_${v}_checksums.txt"
+          tar xzf "gitleaks_${v}_linux_x64.tar.gz" gitleaks
+          ./gitleaks git --redact --exit-code 1 .

@@ -1,0 +1,118 @@
+# Azure DevOps DevSecOps pipeline: Microsoft Security DevOps (MSDO) analyzers, ACR build,
+# Notation signing with a certificate in Azure Key Vault, AKS deployment through approval-gated
+# environments, and Ratify + Gatekeeper verifying signatures at admission.
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+variables:
+  acrName: acrportfolio
+  imageRepo: wine-quality-api
+  serviceConnection: sc-azure-workload-identity   # workload identity federation, no client secret
+  keyVaultName: kv-portfolio-signing
+  signingCertName: notation-signing
+
+stages:
+  - stage: Verify
+    jobs:
+      - job: SecurityScans
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: "3.12"
+          - script: |
+              pip install -e ".[train,dev]"
+              pytest -q --junitxml=$(Build.ArtifactStagingDirectory)/tests.xml
+            displayName: Unit tests
+          - task: PublishTestResults@2
+            condition: always()
+            inputs:
+              testResultsFiles: $(Build.ArtifactStagingDirectory)/tests.xml
+          - task: MicrosoftSecurityDevOps@1   # Bandit, Checkov, Template Analyzer, Terrascan, Trivy
+            displayName: Microsoft Security DevOps
+            inputs:
+              categories: code,IaC,secrets
+              break: "true"
+
+  - stage: BuildSignPush
+    dependsOn: Verify
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: Image
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: AzureCLI@2
+            displayName: Build in ACR and scan
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az acr build -r $(acrName) -t $(imageRepo):$(Build.SourceVersion) .
+                DIGEST=$(az acr repository show -n $(acrName) --image $(imageRepo):$(Build.SourceVersion) --query digest -o tsv)
+                echo "##vso[task.setvariable variable=imageRef;isOutput=true]$(acrName).azurecr.io/$(imageRepo)@$DIGEST"
+                echo "##vso[task.setvariable variable=imageDigest;isOutput=true]$DIGEST"
+            name: build
+          - task: MicrosoftSecurityDevOps@1
+            displayName: Scan the built image (Trivy via MSDO)
+            inputs:
+              tools: trivy
+              break: "true"
+          - task: AzureCLI@2
+            displayName: Sign with Notation (key in Azure Key Vault)
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                KEY_ID=$(az keyvault certificate show --vault-name $(keyVaultName) -n $(signingCertName) --query kid -o tsv)
+                az acr login -n $(acrName)
+                notation sign --signature-format cose --plugin azure-kv --id "$KEY_ID" "$(build.imageRef)"
+
+  - stage: DeployDev
+    dependsOn: BuildSignPush
+    variables:
+      imageDigest: $[ stageDependencies.BuildSignPush.Image.outputs['build.imageDigest'] ]
+    jobs:
+      - deployment: AKS
+        environment: wine-dev.wine-dev      # Azure DevOps environment + Kubernetes resource
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - task: AzureCLI@2
+                  displayName: Helm upgrade (digest-pinned)
+                  inputs:
+                    azureSubscription: $(serviceConnection)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      az aks get-credentials -g rg-aks -n aks-portfolio --overwrite-existing
+                      kubelogin convert-kubeconfig -l azurecli
+                      helm upgrade --install wine deploy/helm/wine-quality-api \
+                        --namespace wine-dev --create-namespace --wait \
+                        --set image.repository=$(acrName).azurecr.io/$(imageRepo) \
+                        --set image.digest=$(imageDigest)
+
+  - stage: DeployProd
+    dependsOn: DeployDev
+    jobs:
+      - deployment: AKS
+        environment: wine-prod.wine-prod    # approvals + business-hours check configured on the environment
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - script: echo "Promote the digest verified in dev (same steps as DeployDev, namespace wine-prod)."

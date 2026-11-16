@@ -1,0 +1,61 @@
+# DAST: OWASP ZAP active API scan against the published, signed wine-quality image,
+# driven by the service's own OpenAPI document.
+name: dast
+
+on:
+  push:
+    branches: [main]
+    paths: ["06-dast/**", ".github/workflows/dast.yml"]
+  schedule:
+    - cron: "17 3 * * 1"   # weekly, catches newly added ZAP rules
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Image to scan (pin by digest)
+        default: ghcr.io/santoshmyakala/wine-quality-mlops@sha256:43db59cf8644573bd91b3cf8b6567b98f161439ffa8cf218b19ae98313e05046
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ${{ inputs.image || 'ghcr.io/santoshmyakala/wine-quality-mlops@sha256:43db59cf8644573bd91b3cf8b6567b98f161439ffa8cf218b19ae98313e05046' }}
+
+jobs:
+  zap-api-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start the target
+        run: |
+          docker network create dast
+          docker run -d --name target --network dast "$IMAGE"
+          for _ in $(seq 1 30); do
+            docker run --rm --network dast curlimages/curl:8.11.1 -fsS http://target:8000/readyz && break; sleep 2
+          done
+      - name: OWASP ZAP API scan (active)
+        run: |
+          mkdir -p report && chmod 777 report
+          docker run --rm --network dast -v "$PWD/06-dast:/zap/wrk/config:ro" -v "$PWD/report:/zap/wrk" \
+            ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+              -t http://target:8000/openapi.json -f openapi \
+              -c config/zap-rules.tsv -r zap-report.html -J zap-report.json -I
+      - name: Gate on FAIL-level findings and summarise
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          report = json.load(open("report/zap-report.json"))
+          fail_ids = {l.split("\t")[0] for l in open("06-dast/zap-rules.tsv") if "\tFAIL\t" in l}
+          alerts = [a for s in report.get("site", []) for a in s.get("alerts", [])]
+          rows = [f"| {a['pluginid']} | {a['name']} | {a['riskdesc']} | {a.get('count', '')} |" for a in alerts]
+          failed = [a for a in alerts if a["pluginid"] in fail_ids]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
+              fh.write("### OWASP ZAP API scan\n\n| Rule | Alert | Risk | Instances |\n|---|---|---|---|\n")
+              fh.write("\n".join(rows) or "| — | No alerts | — | — |")
+              fh.write(f"\n\n**Blocking findings:** {len(failed)}\n")
+          sys.exit(1 if failed else 0)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-report
+          path: report/

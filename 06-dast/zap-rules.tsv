@@ -1,0 +1,15 @@
+# OWASP ZAP rule configuration: <rule id>	<IGNORE|WARN|FAIL>	(<comment>)
+# Anything not listed uses ZAP's default (WARN). High-impact classes fail the build.
+40018	FAIL	(SQL Injection)
+40012	FAIL	(Cross Site Scripting (Reflected))
+40014	FAIL	(Cross Site Scripting (Persistent))
+90019	FAIL	(Server Side Include)
+90020	FAIL	(Remote OS Command Injection)
+7	FAIL	(Remote File Inclusion)
+6	FAIL	(Path Traversal)
+40009	FAIL	(Server Side Include)
+90023	FAIL	(XML External Entity Attack)
+40042	FAIL	(Spring Actuator Information Leak)
+# JSON API without browser clients: anti-clickjacking / CSP headers are informational here.
+10020	IGNORE	(Anti-clickjacking header - not a browser-rendered app)
+10038	IGNORE	(CSP header not set - JSON API)

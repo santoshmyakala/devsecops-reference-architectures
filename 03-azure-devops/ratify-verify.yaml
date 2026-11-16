@@ -1,0 +1,23 @@
+# Admission-time verification on AKS: Ratify (Gatekeeper external data provider) checks that every
+# image from the ACR carries a Notation signature chaining to the trusted signing certificate.
+apiVersion: config.ratify.deislabs.io/v1beta1
+kind: Verifier
+metadata:
+  name: verifier-notation
+spec:
+  name: notation
+  artifactTypes: application/vnd.cncf.notary.signature
+  parameters:
+    verificationCertStores:
+      ca:
+        ca-certs:
+          - kv-signing-certs
+    trustPolicyDoc:
+      version: "1.0"
+      trustPolicies:
+        - name: default
+          registryScopes: ["*"]
+          signatureVerification:
+            level: strict
+          trustStores: ["ca:ca-certs"]
+          trustedIdentities: ["*"]

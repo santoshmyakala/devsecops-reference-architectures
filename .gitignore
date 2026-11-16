@@ -1,0 +1,10 @@
+**/.terraform/
+*.tfstate*
+__pycache__/
+/opa
+/conftest
+/kubeconform
+/actionlint
+/gitleaks
+/_wine/
+report/

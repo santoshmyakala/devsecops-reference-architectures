@@ -1,0 +1,48 @@
+# Custom Falco rules for the portfolio workloads (namespaces wine-dev / wine-prod).
+# Loaded after Falco's default ruleset, which defines the shell_procs / spawned_process macros used here.
+
+- list: portfolio_namespaces
+  items: [wine-dev, wine-prod]
+
+- macro: portfolio_container
+  condition: (container.id != host and k8s.ns.name in (portfolio_namespaces))
+
+- rule: Shell Spawned in Portfolio Container
+  desc: >
+    The wine-quality API image never needs an interactive shell. A shell usually means
+    kubectl exec by a human or an attacker who achieved code execution.
+  condition: >
+    spawned_process and portfolio_container and proc.name in (shell_binaries)
+  output: >
+    Shell in portfolio container (user=%user.name cmd=%proc.cmdline pod=%k8s.pod.name
+    ns=%k8s.ns.name image=%container.image.repository:%container.image.tag parent=%proc.pname)
+  priority: WARNING
+  tags: [container, shell, mitre_execution, T1059]
+
+- rule: Write Below Etc in Portfolio Container
+  desc: Containers run with a read-only root filesystem; any write under /etc is an intrusion signal.
+  condition: >
+    open_write and portfolio_container and fd.name startswith /etc
+  output: >
+    File below /etc opened for writing (file=%fd.name cmd=%proc.cmdline pod=%k8s.pod.name ns=%k8s.ns.name)
+  priority: ERROR
+  tags: [container, filesystem, mitre_persistence, T1543]
+
+- rule: Package Manager in Portfolio Container
+  desc: Installing packages at runtime defeats image scanning and signing.
+  condition: >
+    spawned_process and portfolio_container and proc.name in (apt, apt-get, dpkg, pip, pip3, apk, yum, dnf, rpm)
+  output: >
+    Package manager run in container (cmd=%proc.cmdline pod=%k8s.pod.name ns=%k8s.ns.name)
+  priority: ERROR
+  tags: [container, software_mgmt, mitre_persistence]
+
+- rule: Unexpected Outbound Connection from Model API
+  desc: The model API only receives traffic; outbound connections suggest exfiltration or C2.
+  condition: >
+    outbound and portfolio_container and k8s.pod.label[app.kubernetes.io/name] = "wine-quality-api"
+    and not fd.snet in (rfc_1918_addresses)
+  output: >
+    Outbound connection from model API (dest=%fd.sip:%fd.sport proc=%proc.cmdline pod=%k8s.pod.name)
+  priority: CRITICAL
+  tags: [network, mitre_exfiltration, T1041]

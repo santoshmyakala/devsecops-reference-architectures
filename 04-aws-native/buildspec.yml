@@ -1,0 +1,39 @@
+version: 0.2
+
+env:
+  variables:
+    TRIVY_VERSION: "v0.76.2"
+    SYFT_VERSION: "v1.57.1"
+
+phases:
+  install:
+    commands:
+      - pip install -e ".[train,dev]"
+      - curl -sSfL "https://raw.githubusercontent.com/aquasecurity/trivy/${TRIVY_VERSION}/contrib/install.sh" | sh -s -- -b /usr/local/bin "${TRIVY_VERSION}"
+      - curl -sSfL "https://raw.githubusercontent.com/anchore/syft/${SYFT_VERSION}/install.sh" | sh -s -- -b /usr/local/bin "${SYFT_VERSION}"
+      # Notation CLI bundled with the AWS Signer plugin (installer published by AWS Signer)
+      - curl -sSfLo /tmp/signer.rpm https://d2hvyiie56hcat.cloudfront.net/linux/amd64/installer/rpm/latest/aws-signer-notation-cli_amd64.rpm
+      - rpm -U /tmp/signer.rpm
+  pre_build:
+    commands:
+      - pytest -q
+      - dvc repro
+      - trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
+      - aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO_URI%%/*}"
+  build:
+    commands:
+      - IMAGE="$REPO_URI:$CODEBUILD_RESOLVED_SOURCE_VERSION"
+      - docker build -t "$IMAGE" .
+      - trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+      - syft "$IMAGE" -o spdx-json > sbom.spdx.json
+  post_build:
+    commands:
+      - docker push "$IMAGE"
+      - DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+      - notation sign "$DIGEST" --plugin com.amazonaws.signer.notation.plugin --id "$SIGNER_PROFILE_ARN"
+      - echo "{\"image\":\"$DIGEST\"}" > image.json
+
+artifacts:
+  files:
+    - image.json
+    - sbom.spdx.json
