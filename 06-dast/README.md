@@ -24,3 +24,15 @@ flowchart LR
 - **Isolated network.** Target and scanner share a throwaway Docker network; nothing is exposed.
 
 Production variant: run the same scan post-deploy against the **dev** environment (with an auth context), triggered by Argo CD sync notifications.
+
+## First scan result (real run)
+
+Target: `ghcr.io/santoshmyakala/wine-quality-mlops@sha256:43db59cf…`. ZAP crawled **128 URLs** from the OpenAPI document.
+
+| Outcome | Count |
+|---|---:|
+| Rules passed (including all SQL injection variants, XXE, path traversal, RCE) | **118** |
+| Blocking failures | **0** |
+| Warnings | **2** |
+
+The warnings were missing `X-Content-Type-Options` (rule 10021) and `Cross-Origin-Resource-Policy` (rule 90004) headers. Both were **fixed at the source** in [wine-quality-mlops](https://github.com/santoshmyakala/wine-quality-mlops) with a security-headers middleware and a regression test, which closes the DevSecOps loop: DAST finding → code fix → test → new signed image.
