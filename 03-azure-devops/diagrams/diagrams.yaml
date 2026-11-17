@@ -1,0 +1,30 @@
+- out: flow
+  title: Azure DevOps pipeline with Notation signing
+  subtitle: Microsoft Security DevOps scans, Key Vault-held signing key, Ratify + Gatekeeper verify at AKS admission
+  grid: {dx: 230, dy: 175}
+  groups:
+    - {id: aks, label: AKS, icon: kubernetes, color: blue, box: [4, 1, 5, 1]}
+  nodes:
+    - {id: pr, label: PR / main, sub: Azure Repos or GitHub, icon: azuredevops, at: [0, 0], color: gray}
+    - {id: v, label: Verify stage, sub: pytest · MSDO scanners, icon: [check, shield], at: [1, 0], color: green}
+    - {id: b, label: az acr build, sub: cloud build, icon: docker, at: [2, 0], color: purple}
+    - {id: s, label: Image scan, sub: MSDO Trivy, icon: trivy, at: [3, 0], color: green}
+    - {id: n, label: notation sign, sub: key stays in Key Vault, icon: signature, at: [4, 0], color: green, pulse: true}
+    - {id: acr, label: ACR, sub: image + signature, icon: [azure, registry], at: [5, 0], color: azure}
+    - {id: kv, label: Key Vault, sub: signing cert · trust store, icon: key, at: [3, 1], color: amber}
+    - {id: dev, label: Deploy dev → prod, sub: approvals + checks, icon: azuredevops, at: [2, 1], color: orange}
+    - {id: gk, label: Gatekeeper + Ratify, sub: verify Notation signature, icon: shield, at: [4, 1], color: green}
+    - {id: pods, label: Pods, sub: verified images only, icon: container, at: [5, 1], color: blue, stack: true}
+    - {id: dfc, label: Defender for Cloud, sub: DevOps security, icon: eye, at: [1, 1], color: teal}
+  edges:
+    - {from: pr, to: v, kind: data}
+    - {from: v, to: b, kind: data}
+    - {from: b, to: s, kind: data, packet: box}
+    - {from: s, to: n, kind: data, packet: box}
+    - {from: n, to: acr, kind: secure, packet: box}
+    - {from: kv, to: n, label: sign remotely, kind: secure, at: 0.3}
+    - {from: dev, to: gk, label: helm deploy, kind: control, via: [[2, 1.62], [4, 1.62]], at: 0.5}
+    - {from: gk, to: pods, label: admit, kind: secure}
+    - {from: acr, to: pods, label: pull, kind: data, packet: box}
+    - {from: kv, to: gk, label: trust store, kind: secure}
+    - {from: v, to: dfc, label: SARIF, kind: metrics}

@@ -2,18 +2,12 @@
 
 Static tools can't see runtime behaviour: framework defaults, error handling, input parsing, auth enforcement. This architecture runs an **active OWASP ZAP API scan** against the **exact signed image** that is deployed, using the service's own **OpenAPI document** to generate requests.
 
-```mermaid
-flowchart LR
-  trig([push · weekly schedule · manual]) --> job[GitHub Actions]
-  job -->|docker run image@digest| tgt[Target container<br/>wine-quality API]
-  job --> zap[OWASP ZAP<br/>zap-api-scan.py]
-  zap -->|GET /openapi.json| tgt
-  zap -->|active attack requests<br/>SQLi · XSS · traversal · RCE| tgt
-  zap --> rep[(HTML + JSON report<br/>artifact)]
-  rep --> gate{FAIL-level rule hit?}
-  gate -->|yes| block[❌ job fails]
-  gate -->|no| sum[✅ job summary table]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/flow-dark.svg">
+  <img alt="DAST: a trigger starts OWASP ZAP on a GitHub Actions runner, which reads the target container's OpenAPI spec and sends active attacks; the HTML and JSON report fails the job on any FAIL-level rule, otherwise writes a summary." src="diagrams/flow-light.svg" width="100%">
+</picture>
+
+<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
 
 ## Design choices
 

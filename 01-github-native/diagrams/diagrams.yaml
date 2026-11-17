@@ -1,0 +1,26 @@
+- out: flow
+  title: GitHub-native secure delivery
+  subtitle: Reusable workflow + keyless Sigstore signing; promotion and admission verify the same workflow identity
+  grid: {dx: 215, dy: 185}
+  groups:
+    - {id: k8s, label: Kubernetes, icon: kubernetes, color: blue, box: [3, 1, 4, 1]}
+  nodes:
+    - {id: app, label: App repo CI, sub: tests · build artefact, icon: githubactions, at: [0, 0], color: gray}
+    - {id: rw, label: secure-container.yml, sub: scan · SBOM · gate · sign, icon: [githubactions, shield], at: [1, 0], color: purple, pulse: true}
+    - {id: sig, label: Sigstore, sub: Fulcio · Rekor, icon: signature, at: [2, 0], color: green}
+    - {id: ghcr, label: GHCR, sub: image + signature + SBOM, icon: [github, registry], at: [3, 0], color: purple}
+    - {id: prom, label: promote.yml, sub: cosign verify, icon: shield, at: [0, 1], color: green}
+    - {id: git, label: GitOps values, sub: digest per env, icon: git, at: [1, 1], color: orange}
+    - {id: argo, label: Argo CD, sub: sync, icon: argocd, at: [2, 1], color: orange}
+    - {id: kyv, label: Kyverno, sub: verify signature, icon: shield, at: [3, 1], color: green}
+    - {id: pods, label: Pods, sub: signed digests only, icon: container, at: [4, 1], color: blue, stack: true}
+  edges:
+    - {from: app, to: rw, label: workflow_call, kind: control}
+    - {from: rw, to: sig, label: keyless OIDC, kind: secure}
+    - {from: sig, to: ghcr, kind: secure, packet: box}
+    - {from: prom, to: git, kind: data}
+    - {from: git, to: argo, kind: control}
+    - {from: argo, to: kyv, kind: control}
+    - {from: kyv, to: pods, kind: secure}
+    - {from: ghcr, to: pods, label: pull, kind: data, route: hv, packet: box, at: 0.2}
+    - {from: prom, to: ghcr, label: verify, kind: secure, via: [[0, 0.41], [3, 0.41]], at: 0.15}

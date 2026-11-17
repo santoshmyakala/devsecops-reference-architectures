@@ -8,14 +8,12 @@ Fully implemented and running in **[devsecops-gitops-pipeline](https://github.co
 
 It's verified end to end on a kind cluster: signed images are admitted; unsigned, privileged and root workloads are denied.
 
-```mermaid
-flowchart LR
-  app[App repo CI] -->|workflow_call| rw[Reusable secure-container workflow]
-  rw -->|keyless OIDC| sig[(Sigstore<br/>Fulcio · Rekor)]
-  rw --> ghcr[(GHCR)]
-  prom[promote.yml<br/>cosign verify] --> git[(GitOps values)]
-  git --> argo[Argo CD] --> k{{Kyverno<br/>verify signature}} --> pods[pods]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/flow-dark.svg">
+  <img alt="GitHub-native: app CI calls the reusable secure-container workflow, which signs keylessly via Sigstore and pushes to GHCR; promote.yml verifies the signature and updates GitOps values; Argo CD syncs and Kyverno admits only signed pods." src="diagrams/flow-light.svg" width="100%">
+</picture>
+
+<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
 
 | Strength | Trade-off |
 |---|---|

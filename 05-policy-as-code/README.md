@@ -2,18 +2,12 @@
 
 The same rules the cluster enforces at admission time, run **earlier**, on a developer laptop or in a pull request, against **Terraform plans, Kubernetes manifests and Dockerfiles**.
 
-```mermaid
-flowchart LR
-  dev([Developer / PR]) --> tf[terraform plan -out p<br/>terraform show -json p]
-  dev --> k8s[helm template / manifests]
-  dev --> df[Dockerfile]
-  tf --> c1{conftest<br/>policy/terraform}
-  k8s --> c2{conftest<br/>policy/kubernetes}
-  df --> c3{conftest<br/>policy/docker}
-  c1 & c2 & c3 -->|deny| block[❌ fail fast with a clear message]
-  c1 & c2 & c3 -->|warn| note[⚠️ annotate PR]
-  c2 -. same intent .- kyv{{Kyverno at admission}}
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/flow-dark.svg">
+  <img alt="Policy as code: Terraform plans, Kubernetes manifests and Dockerfiles are checked by Conftest policies; violations fail fast, warnings annotate the PR, and Kyverno enforces the same intent at admission." src="diagrams/flow-light.svg" width="100%">
+</picture>
+
+<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
 
 | Domain | Denies |
 |---|---|

@@ -2,17 +2,12 @@
 
 Build-time controls can't see what happens **after** a container starts. Falco watches syscalls (eBPF) and alerts on behaviour that should never happen in this workload.
 
-```mermaid
-flowchart LR
-  subgraph node[Kubernetes node]
-    pods[wine-quality-api pods] -.syscalls.-> ebpf[Falco eBPF probe]
-    ebpf --> rules{Default rules +<br/>falco-rules.yaml}
-  end
-  rules -->|alert| sk[Falcosidekick]
-  sk --> slack[Slack / Teams]
-  sk --> siem[(SIEM: Elastic / Sentinel /<br/>Security Hub)]
-  sk -.->|optional response| kill[Talon: label / isolate pod]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/flow-dark.svg">
+  <img alt="Runtime security: Falco's eBPF probe watches pod syscalls on each node, evaluates rules and sends alerts to Falcosidekick, which fans out to Slack or Teams, a SIEM and optionally Falco Talon for automated response." src="diagrams/flow-light.svg" width="100%">
+</picture>
+
+<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
 
 | Rule | Why it matters for this workload | MITRE |
 |---|---|---|

@@ -1,0 +1,27 @@
+- out: flow
+  title: Policy as code with Conftest / OPA
+  subtitle: The same Rego intent runs on Terraform plans, Kubernetes manifests and Dockerfiles — Kyverno re-checks at admission
+  grid: {dx: 225, dy: 140}
+  nodes:
+    - {id: dev, label: Developer / PR, sub: change, icon: user, at: [0, 1], color: gray}
+    - {id: tf, label: Terraform plan, sub: show -json, icon: terraform, at: [1, 0], color: purple}
+    - {id: k8s, label: Manifests, sub: helm template, icon: helm, at: [1, 1], color: blue}
+    - {id: df, label: Dockerfile, sub: build recipe, icon: docker, at: [1, 2], color: blue}
+    - {id: c1, label: conftest, sub: policy/terraform, icon: shield, at: [2, 0], color: green}
+    - {id: c2, label: conftest, sub: policy/kubernetes, icon: shield, at: [2, 1], color: green, pulse: true}
+    - {id: c3, label: conftest, sub: policy/docker, icon: shield, at: [2, 2], color: green}
+    - {id: block, label: Fail fast, sub: clear deny message, icon: deny, at: [3, 0.4], color: red}
+    - {id: note, label: Warn, sub: annotate the PR, icon: alert, at: [3, 1.6], color: amber}
+    - {id: kyv, label: Kyverno, sub: same intent at admission, icon: kubernetes, at: [3, 2.75], color: blue}
+  edges:
+    - {from: dev, to: tf, kind: data, route: hvh}
+    - {from: dev, to: k8s, kind: data}
+    - {from: dev, to: df, kind: data, route: hvh}
+    - {from: tf, to: c1, kind: data, packet: doc}
+    - {from: k8s, to: c2, kind: data, packet: doc}
+    - {from: df, to: c3, kind: data, packet: doc}
+    - {from: c1, to: block, label: deny, kind: deny}
+    - {from: c2, to: block, kind: deny}
+    - {from: c2, to: note, label: warn, kind: async}
+    - {from: c3, to: note, kind: async}
+    - {from: c2, to: kyv, label: same rules, kind: control, via: [[2.47, 1], [2.47, 2.75]], at: 0.8}

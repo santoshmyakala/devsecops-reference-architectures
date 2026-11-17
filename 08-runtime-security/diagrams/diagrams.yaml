@@ -1,0 +1,21 @@
+- out: flow
+  title: Runtime threat detection with Falco
+  subtitle: eBPF syscall visibility on every node; alerts fan out through Falcosidekick with optional automated response
+  grid: {dx: 235, dy: 160}
+  groups:
+    - {id: node, label: Kubernetes node, icon: kubernetes, color: blue, box: [0, 0.5, 2, 0.5]}
+  nodes:
+    - {id: pods, label: Pods, sub: wine-quality-api, icon: container, at: [0, 0.5], color: blue, stack: true}
+    - {id: ebpf, label: Falco eBPF probe, sub: syscalls, icon: falco, at: [1, 0.5], color: teal, pulse: true}
+    - {id: rules, label: Rules, sub: default + falco-rules.yaml, icon: doc, at: [2, 0.5], color: purple}
+    - {id: sk, label: Falcosidekick, sub: fan-out, icon: topic, at: [3, 0.5], color: orange}
+    - {id: chat, label: Slack / Teams, sub: on-call, icon: alert, at: [4, -0.4], color: amber}
+    - {id: siem, label: SIEM, sub: Elastic · Sentinel · Security Hub, icon: [elasticsearch, logs], at: [4, 0.5], color: teal}
+    - {id: talon, label: Falco Talon, sub: label / isolate pod, icon: deny, at: [4, 1.4], color: red}
+  edges:
+    - {from: pods, to: ebpf, label: syscalls, kind: metrics}
+    - {from: ebpf, to: rules, kind: data}
+    - {from: rules, to: sk, label: alert, kind: async}
+    - {from: sk, to: chat, kind: async}
+    - {from: sk, to: siem, kind: async, packet: doc}
+    - {from: sk, to: talon, label: optional, kind: control}

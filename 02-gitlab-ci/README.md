@@ -2,21 +2,12 @@
 
 GitLab ships maintained security analyzers as CI templates, and its findings appear in merge requests and the Security Dashboard. This pipeline combines them with **Sigstore keyless signing using GitLab's own OIDC tokens** and **protected environments**.
 
-```mermaid
-flowchart LR
-  mr([Merge request]) --> t[unit tests]
-  mr --> sast[SAST<br/>Semgrep-based]
-  mr --> sd[Secret Detection<br/>full history]
-  mr --> ds[Dependency Scanning]
-  mr --> iac[SAST-IaC<br/>KICS]
-  t & sast & sd & ds & iac --> b[build + push<br/>GitLab registry]
-  b --> cs[Container Scanning<br/>Trivy]
-  cs --> sign["SBOM (Syft) + cosign keyless<br/>id_tokens: SIGSTORE_ID_TOKEN"]
-  sign --> dev[deploy dev<br/>environment]
-  dev --> dast[DAST API<br/>OpenAPI-driven]
-  dast --> prod[deploy production<br/>manual + protected env approvals]
-  sast & sd & ds & cs & dast -.-> dash[(Security Dashboard ·<br/>MR security widget)]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/flow-dark.svg">
+  <img alt="GitLab: a merge request runs unit tests, SAST, Secret Detection, Dependency Scanning and KICS in parallel; then build and push, Container Scanning, SBOM and cosign signing, deploy to dev, DAST API and an approved production deploy; findings go to the security dashboard." src="diagrams/flow-light.svg" width="100%">
+</picture>
+
+<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
 
 | Control | GitLab mechanism |
 |---|---|

@@ -2,20 +2,12 @@
 
 Three layers: **keep secrets out of git** (pre-commit + CI scanning), **keep them in a managed vault** (AWS Secrets Manager / Azure Key Vault), and **deliver them into the cluster with workload identity** (External Secrets Operator), so nothing in the cluster holds a cloud credential.
 
-```mermaid
-flowchart LR
-  dev([Developer]) -->|pre-commit gitleaks| repo[(Git)]
-  repo -->|CI gitleaks full history| ci[CI]
-  subgraph cloud[Cloud]
-    sm[(AWS Secrets Manager)]
-    kv[(Azure Key Vault)]
-  end
-  subgraph k8s[Kubernetes]
-    eso[External Secrets Operator<br/>IRSA / Pod Identity · Entra Workload ID] --> ks[K8s Secret<br/>owned + refreshed hourly]
-    ks --> pod[wine-quality-api]
-  end
-  eso -->|federated token, no keys| sm & kv
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/flow-dark.svg">
+  <img alt="Secrets: gitleaks blocks hard-coded keys at commit and in CI; External Secrets Operator uses federated workload identity to read AWS Secrets Manager and Azure Key Vault and maintains a Kubernetes Secret consumed by the application." src="diagrams/flow-light.svg" width="100%">
+</picture>
+
+<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
 
 | File | Purpose |
 |---|---|

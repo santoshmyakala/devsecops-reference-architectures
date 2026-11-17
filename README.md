@@ -7,28 +7,12 @@ There's no single "DevSecOps pipeline". The right architecture depends on your *
 
 ## Where each control sits
 
-```mermaid
-flowchart LR
-  subgraph pre[Before commit]
-    pc[pre-commit<br/>gitleaks · 07]
-  end
-  subgraph ci[CI / build]
-    p1[GitHub-native · 01]
-    p2[GitLab · 02]
-    p3[Azure DevOps · 03]
-    p4[AWS-native · 04]
-    pac[Policy as code<br/>Conftest/OPA · 05]
-  end
-  subgraph deploy[Deploy / admission]
-    adm[Kyverno · Ratify/Gatekeeper<br/>signature + pod security]
-  end
-  subgraph run[Runtime]
-    dast[DAST — ZAP · 06]
-    rt[Falco · 08]
-    sec[External Secrets · 07]
-  end
-  pre --> ci --> deploy --> run
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/lifecycle-dark.svg">
+  <img alt="DevSecOps lifecycle: pre-commit gitleaks; CI on GitHub, GitLab, Azure DevOps and AWS-native pipelines feeding policy-as-code checks; admission control with Kyverno or Ratify and Gatekeeper; runtime DAST with ZAP, Falco detection and External Secrets." src="docs/diagrams/lifecycle-light.svg" width="100%">
+</picture>
+
+<sub>Animated diagram generated from <a href="docs/diagrams">docs/diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
 
 ## Architectures
 

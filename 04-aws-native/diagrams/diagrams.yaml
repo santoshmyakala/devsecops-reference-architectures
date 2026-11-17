@@ -1,0 +1,26 @@
+- out: flow
+  title: AWS-native pipeline — CodePipeline, Signer and Inspector
+  subtitle: No stored Git token; immutable, KMS-encrypted images; continuous rescanning raises alerts on new CVEs
+  grid: {dx: 220, dy: 155}
+  groups:
+    - {id: acct, label: AWS account, icon: amazonwebservices, color: orange, box: [1, 0, 4, 1]}
+  nodes:
+    - {id: gh, label: GitHub main, sub: source, icon: github, at: [0, 0], color: gray}
+    - {id: src, label: Source, sub: CodeConnections, icon: git, at: [1, 0], color: orange}
+    - {id: cb, label: CodeBuild, sub: tests · Trivy · SBOM · build, icon: [gear, trivy], at: [2, 0], color: orange, pulse: true}
+    - {id: ecr, label: ECR, sub: immutable tags · KMS, icon: registry, at: [3, 0], color: purple}
+    - {id: signer, label: AWS Signer, sub: Notation · ECDSA P-384, icon: signature, at: [2, 1], color: green}
+    - {id: appr, label: Manual approval, sub: security sign-off, icon: user, at: [1, 1], color: amber}
+    - {id: insp, label: Amazon Inspector, sub: continuous rescans, icon: search, at: [4, 0], color: red}
+    - {id: eb, label: EventBridge, sub: HIGH / CRITICAL rule, icon: topic, at: [4, 1], color: amber}
+    - {id: sns, label: SNS security topic, sub: KMS-encrypted, icon: alert, at: [3, 1], color: red}
+  edges:
+    - {from: gh, to: src, label: no stored token, kind: secure}
+    - {from: src, to: cb, kind: data}
+    - {from: cb, to: ecr, label: push, kind: data, packet: box}
+    - {from: cb, to: signer, label: notation sign, kind: secure}
+    - {from: cb, to: appr, kind: control}
+    - {from: ecr, to: insp, kind: data}
+    - {from: insp, to: eb, label: finding, kind: async}
+    - {from: eb, to: sns, kind: async}
+    - {from: appr, to: sns, label: notify, kind: control, via: [[1, 1.62], [3, 1.62]]}

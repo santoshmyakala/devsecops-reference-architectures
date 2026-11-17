@@ -2,17 +2,12 @@
 
 Everything stays inside AWS-managed services: **CodePipeline / CodeBuild**, **ECR with Amazon Inspector continuous scanning**, **AWS Signer** (Notation) for image signing, and **EventBridge → SNS** for new critical findings, including those discovered *after* deployment.
 
-```mermaid
-flowchart LR
-  gh([GitHub main]) -->|CodeConnections<br/>no stored token| src[Source]
-  src --> cb["CodeBuild (buildspec.yml)<br/>pytest · dvc repro · Trivy fs<br/>docker build · Trivy image · Syft SBOM"]
-  cb -->|push| ecr[(ECR<br/>immutable tags · KMS)]
-  cb -->|notation sign| signer[AWS Signer<br/>Notation-OCI-SHA384-ECDSA]
-  cb --> appr{Manual security<br/>approval}
-  ecr --> insp[Amazon Inspector<br/>continuous rescans]
-  insp -->|CRITICAL/HIGH finding| eb[EventBridge rule] --> sns[[SNS security topic<br/>KMS]]
-  appr -.-> sns
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/flow-dark.svg">
+  <img alt="AWS-native: GitHub via CodeConnections triggers CodeBuild (tests, Trivy, SBOM, build), which pushes to ECR, signs with AWS Signer and waits for manual approval; Amazon Inspector rescans images and EventBridge routes HIGH and CRITICAL findings to an SNS security topic." src="diagrams/flow-light.svg" width="100%">
+</picture>
+
+<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
 
 | Control | Implementation |
 |---|---|

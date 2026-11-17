@@ -1,0 +1,25 @@
+- out: flow
+  title: Secrets management — nothing static, nothing committed
+  subtitle: gitleaks before commit and in CI; External Secrets syncs from cloud vaults with federated workload identity
+  grid: {dx: 245, dy: 190}
+  groups:
+    - {id: k8s, label: Kubernetes, icon: kubernetes, color: blue, box: [2, 1, 4, 1]}
+    - {id: cloud, label: Cloud secret stores, icon: lock, color: amber, box: [2, 0, 3, 0]}
+  nodes:
+    - {id: dev, label: Developer, sub: pre-commit gitleaks, icon: user, at: [0, 0], color: gray}
+    - {id: repo, label: Git, sub: no secrets in history, icon: git, at: [0, 1], color: gray}
+    - {id: ci, label: CI, sub: gitleaks full history, icon: [githubactions, key], at: [1, 1], color: green}
+    - {id: sm, label: Secrets Manager, sub: AWS, icon: [amazonwebservices, key], at: [2, 0], color: amber}
+    - {id: kv, label: Key Vault, sub: Azure, icon: [azure, key], at: [3, 0], color: amber}
+    - {id: eso, label: External Secrets, sub: IRSA / Pod Identity / Workload ID, icon: key, at: [2, 1], color: green, pulse: true}
+    - {id: ks, label: K8s Secret, sub: owned · refreshed hourly, icon: lock, at: [3, 1], color: blue}
+    - {id: pod, label: wine-quality-api, sub: env / volume, icon: container, at: [4, 1], color: blue}
+    - {id: leak, label: Hard-coded key, sub: blocked at commit, icon: bug, at: [1, 0], color: red}
+  edges:
+    - {from: dev, to: repo, kind: data}
+    - {from: repo, to: ci, kind: data}
+    - {from: leak, to: repo, kind: deny}
+    - {from: eso, to: sm, label: federated token, kind: secure}
+    - {from: eso, to: kv, kind: secure}
+    - {from: eso, to: ks, kind: secure}
+    - {from: ks, to: pod, kind: secure}

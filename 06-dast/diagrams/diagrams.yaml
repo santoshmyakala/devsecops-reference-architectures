@@ -1,0 +1,24 @@
+- out: flow
+  title: DAST with OWASP ZAP against the running container
+  subtitle: The exact signed digest is attacked through its OpenAPI spec; any FAIL-level rule fails the job
+  grid: {dx: 220, dy: 150}
+  groups:
+    - {id: runner, label: GitHub Actions runner, icon: githubactions, color: purple, box: [1, 0, 3, 1]}
+  nodes:
+    - {id: trig, label: Trigger, sub: push · weekly · manual, icon: scheduler, at: [0, 0.5], color: gray}
+    - {id: tgt, label: Target container, sub: wine-quality API @digest, icon: [docker, fastapi], at: [3, 0.5], color: blue, pulse: true}
+    - {id: zap, label: OWASP ZAP, sub: zap-api-scan.py, icon: zap, at: [1, 0.5], color: red}
+    - {id: spec, label: OpenAPI spec, sub: GET /openapi.json, icon: doc, at: [2, 0], color: blue}
+    - {id: atk, label: Active attacks, sub: SQLi · XSS · traversal · RCE, icon: bug, at: [2, 1], color: red}
+    - {id: rep, label: Report, sub: HTML + JSON artefact, icon: doc, at: [4.2, 0.5], color: teal}
+    - {id: fail, label: Job fails, sub: FAIL-level rule hit, icon: deny, at: [5.3, 0], color: red}
+    - {id: ok, label: Job summary, sub: rule table, icon: check, at: [5.3, 1], color: green}
+  edges:
+    - {from: trig, to: zap, kind: control}
+    - {from: zap, to: spec, kind: data}
+    - {from: spec, to: tgt, kind: data, packet: doc}
+    - {from: zap, to: atk, kind: data}
+    - {from: atk, to: tgt, kind: deny}
+    - {from: tgt, to: rep, label: responses, kind: data, packet: doc}
+    - {from: rep, to: fail, kind: deny}
+    - {from: rep, to: ok, kind: secure}

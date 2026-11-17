@@ -2,23 +2,12 @@
 
 The Microsoft-native supply chain: **Microsoft Security DevOps** analyzers feed Defender for Cloud DevOps security, images are built in **ACR**, signed with **Notation** using a certificate held in **Azure Key Vault**, and **Ratify + Gatekeeper** on AKS refuse unsigned images.
 
-```mermaid
-flowchart LR
-  pr([PR / main]) --> v[Verify stage<br/>pytest · MSDO: Bandit, Checkov,<br/>Template Analyzer, Terrascan, Trivy]
-  v --> b[az acr build]
-  b --> s[MSDO Trivy image scan]
-  s --> n[notation sign<br/>key never leaves Key Vault]
-  n --> acr[(ACR<br/>image + signature)]
-  acr --> dev[Deploy dev<br/>environment: wine-dev]
-  dev --> prod[Deploy prod<br/>environment approvals + checks]
-  subgraph aks[AKS]
-    gk{{Gatekeeper + Ratify<br/>verify Notation signature}} --> pods[pods]
-  end
-  dev & prod --> gk
-  v & s -.-> dfc[(Defender for Cloud<br/>DevOps security)]
-  kv[(Key Vault<br/>signing cert)] -.-> n
-  kv -.->|trust store| gk
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/flow-dark.svg">
+  <img alt="Azure DevOps: verify stage with Microsoft Security DevOps scanners reporting to Defender for Cloud; az acr build, Trivy image scan, Notation signing with a Key Vault key, push to ACR; deployments to AKS where Gatekeeper and Ratify verify signatures using the Key Vault trust store." src="diagrams/flow-light.svg" width="100%">
+</picture>
+
+<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
 
 | Concern | Azure-native answer |
 |---|---|

@@ -1,0 +1,33 @@
+- out: lifecycle
+  title: DevSecOps controls across the delivery lifecycle
+  subtitle: Same intent enforced at every stage — before commit, in CI on four platforms, at admission and at runtime
+  grid: {dx: 225, dy: 125}
+  groups:
+    - {id: pre, label: Before commit, color: gray, box: [0, 1.5, 0, 1.5]}
+    - {id: ci, label: CI / build, color: blue, box: [1, 0, 2, 3]}
+    - {id: dep, label: Admission, color: green, box: [3, 1.5, 3, 1.5]}
+    - {id: run, label: Runtime, color: red, box: [4, 0.5, 4, 2.5]}
+  nodes:
+    - {id: pc, label: pre-commit, sub: gitleaks · 07, icon: [git, key], at: [0, 1.5], color: gray}
+    - {id: p1, label: GitHub-native, sub: "01", icon: githubactions, at: [1, 0], color: blue}
+    - {id: p2, label: GitLab CI, sub: "02", icon: gitlab, at: [1, 1], color: blue}
+    - {id: p3, label: Azure DevOps, sub: "03", icon: azuredevops, at: [1, 2], color: blue}
+    - {id: p4, label: AWS-native, sub: "04", icon: amazonwebservices, at: [1, 3], color: blue}
+    - {id: pac, label: Policy as code, sub: Conftest / OPA · 05, icon: shield, at: [2, 1.5], color: purple, pulse: true}
+    - {id: adm, label: Admission control, sub: Kyverno · Ratify / Gatekeeper, icon: [kubernetes, shield], at: [3, 1.5], color: green}
+    - {id: dast, label: DAST, sub: OWASP ZAP · 06, icon: zap, at: [4, 0.5], color: red}
+    - {id: rt, label: Runtime detection, sub: Falco · 08, icon: falco, at: [4, 1.5], color: red}
+    - {id: sec, label: Secrets, sub: External Secrets · 07, icon: key, at: [4, 2.5], color: red}
+  edges:
+    - {from: pc, to: p1, kind: data, route: hvh}
+    - {from: pc, to: p2, kind: data, route: hvh}
+    - {from: pc, to: p3, kind: data, route: hvh}
+    - {from: pc, to: p4, kind: data, route: hvh}
+    - {from: p1, to: pac, kind: data, route: hvh}
+    - {from: p2, to: pac, kind: data, route: hvh}
+    - {from: p3, to: pac, kind: data, route: hvh}
+    - {from: p4, to: pac, kind: data, route: hvh}
+    - {from: pac, to: adm, label: signed + compliant, kind: secure}
+    - {from: adm, to: dast, kind: data, route: hvh}
+    - {from: adm, to: rt, kind: data}
+    - {from: adm, to: sec, kind: data, route: hvh}
