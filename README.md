@@ -12,8 +12,6 @@ There's no single "DevSecOps pipeline". The right architecture depends on your *
   <img alt="DevSecOps lifecycle: pre-commit gitleaks; CI on GitHub, GitLab, Azure DevOps and AWS-native pipelines feeding policy-as-code checks; admission control with Kyverno or Ratify and Gatekeeper; runtime DAST with ZAP, Falco detection and External Secrets." src="docs/diagrams/lifecycle-light.svg" width="100%">
 </picture>
 
-<sub>Animated diagram generated from <a href="docs/diagrams">docs/diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
-
 ## Architectures
 
 | # | Architecture | Platform | Signing | Gate at deploy | How it's proven here |

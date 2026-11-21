@@ -7,8 +7,6 @@ Build-time controls can't see what happens **after** a container starts. Falco w
   <img alt="Runtime security: Falco's eBPF probe watches pod syscalls on each node, evaluates rules and sends alerts to Falcosidekick, which fans out to Slack or Teams, a SIEM and optionally Falco Talon for automated response." src="diagrams/flow-light.svg" width="100%">
 </picture>
 
-<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
-
 | Rule | Why it matters for this workload | MITRE |
 |---|---|---|
 | Shell spawned in container | The image never needs a shell | T1059 |

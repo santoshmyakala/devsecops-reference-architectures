@@ -7,8 +7,6 @@ Three layers: **keep secrets out of git** (pre-commit + CI scanning), **keep the
   <img alt="Secrets: gitleaks blocks hard-coded keys at commit and in CI; External Secrets Operator uses federated workload identity to read AWS Secrets Manager and Azure Key Vault and maintains a Kubernetes Secret consumed by the application." src="diagrams/flow-light.svg" width="100%">
 </picture>
 
-<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
-
 | File | Purpose |
 |---|---|
 | `aws/cluster-secret-store.yaml` | Secrets Manager store authenticated via the operator's service-account token; usable only from `wine-dev`/`wine-prod` |

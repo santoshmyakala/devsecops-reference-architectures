@@ -7,8 +7,6 @@ The same rules the cluster enforces at admission time, run **earlier**, on a dev
   <img alt="Policy as code: Terraform plans, Kubernetes manifests and Dockerfiles are checked by Conftest policies; violations fail fast, warnings annotate the PR, and Kyverno enforces the same intent at admission." src="diagrams/flow-light.svg" width="100%">
 </picture>
 
-<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
-
 | Domain | Denies |
 |---|---|
 | Terraform (`policy/terraform`) | SSH/RDP open to `0.0.0.0/0` (incl. port ranges); incomplete S3 public-access blocks; unencrypted RDS; Azure storage below TLS 1.2 or with anonymous blobs. Warns on missing `owner` tag |

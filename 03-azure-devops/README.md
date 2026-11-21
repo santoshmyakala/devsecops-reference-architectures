@@ -7,8 +7,6 @@ The Microsoft-native supply chain: **Microsoft Security DevOps** analyzers feed 
   <img alt="Azure DevOps: verify stage with Microsoft Security DevOps scanners reporting to Defender for Cloud; az acr build, Trivy image scan, Notation signing with a Key Vault key, push to ACR; deployments to AKS where Gatekeeper and Ratify verify signatures using the Key Vault trust store." src="diagrams/flow-light.svg" width="100%">
 </picture>
 
-<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
-
 | Concern | Azure-native answer |
 |---|---|
 | Pipeline → Azure auth | Service connection with **workload identity federation** (no client secret) |

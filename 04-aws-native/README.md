@@ -7,8 +7,6 @@ Everything stays inside AWS-managed services: **CodePipeline / CodeBuild**, **EC
   <img alt="AWS-native: GitHub via CodeConnections triggers CodeBuild (tests, Trivy, SBOM, build), which pushes to ECR, signs with AWS Signer and waits for manual approval; Amazon Inspector rescans images and EventBridge routes HIGH and CRITICAL findings to an SNS security topic." src="diagrams/flow-light.svg" width="100%">
 </picture>
 
-<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
-
 | Control | Implementation |
 |---|---|
 | Tamper-proof tags | ECR `IMMUTABLE` + digest-based signing |

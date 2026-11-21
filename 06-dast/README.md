@@ -7,8 +7,6 @@ Static tools can't see runtime behaviour: framework defaults, error handling, in
   <img alt="DAST: a trigger starts OWASP ZAP on a GitHub Actions runner, which reads the target container's OpenAPI spec and sends active attacks; the HTML and JSON report fails the job on any FAIL-level rule, otherwise writes a summary." src="diagrams/flow-light.svg" width="100%">
 </picture>
 
-<sub>Animated diagram generated from <a href="diagrams">diagrams/*.yaml</a> with <a href="https://github.com/santoshmyakala/santoshmyakala/tree/main/tools/archdiagram">archdiagram</a>.</sub>
-
 ## Design choices
 
 - **Scan the artifact you ship.** The target is pinned by digest (the same digest promoted in [devsecops-gitops-pipeline](https://github.com/santoshmyakala/devsecops-gitops-pipeline)), not rebuilt from source.
